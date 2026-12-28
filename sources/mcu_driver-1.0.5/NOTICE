@@ -1,0 +1,10 @@
+MCU Linux driver 1.0.5
+
+Released under the GNU General Public License, version 2. See [LICENSE](LICENSE).
+
+`my_uart/imx_uart.c` is derived from `drivers/tty/serial/imx.c` in the Linux
+kernel and stays under GPL-2.0-or-later; the original copyright notice is
+preserved in that file. The module as a whole is distributed under GPLv2.
+
+The Emaldo Power Core source package includes the target Linux kernel
+sources in `sources/linux-5.4.70-hp5000-1.0.3.tar.gz`.

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+//
+// Copyright (C) 2016 Freescale Semiconductor, Inc.
+
+/dts-v1/;
+
+#include "imx6ull.dtsi"
+#include "imx6ul-14x14-evk.dtsi"
+#include "imx6ul-14x14-evk-u-boot.dtsi"
+
+/ {
+	model = "i.MX6 ULL 14x14 EVK Board";
+	compatible = "fsl,imx6ull-14x14-evk", "fsl,imx6ull";
+};
+
+&clks {
+	assigned-clocks = <&clks IMX6UL_CLK_PLL3_PFD2>;
+	assigned-clock-rates = <320000000>;
+};
+
+&ecspi4 {
+        pinctrl-names = "default";
+        pinctrl-0 = <&pinctrl_ecspi4>;
+        status = "okay";
+        spidev: uc8276@0 {
+		spi-tx-bus-width = <8>;
+                compatible = "UltraChip,uc8276";
+                spi-max-frequency = <5000000>;
+                reset-gpios = <&gpio1 30 GPIO_ACTIVE_HIGH>;
+                dc-gpios = <&gpio2 14 GPIO_ACTIVE_HIGH>;
+                busy-gpios = <&gpio1 31 GPIO_ACTIVE_HIGH>;
+                reg = <0>;
+                buswidth = <8>;
+                debug = <0>;
+                bpp = <1>;
+                txbuflen = <15000>;
+        };
+
+};

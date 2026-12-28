@@ -1,0 +1,5 @@
+config CONFIG_USB_SERIAL_CH348Q
+	tristate "QinHeng CH348Q driver"
+	---help---
+	  Help message of CH348Q
+
