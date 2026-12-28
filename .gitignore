@@ -1,3 +1,0 @@
-# Proprietary NXP SDMA firmware blob must be supplied locally for builds and
-# must not be committed to this public repository (see README.md).
-/sources/linux-5.4.70-hp5000-1.0.3/lib/firmware/imx/sdma/sdma-imx6q.bin

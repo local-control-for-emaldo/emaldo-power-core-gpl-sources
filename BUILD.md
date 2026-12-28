@@ -30,7 +30,7 @@ export ARCH=arm LOCALVERSION=""
 "${CROSS_COMPILE}gcc" --version
 ```
 
-## 2. Enter the unpacked sources and supply the SDMA firmware blob
+## 2. Enter the unpacked sources (SDMA firmware is already in place)
 
 The sources are already unpacked in `sources/`, preserving hidden files
 (`.config`, `.scmversion`) and symbolic links. Move into `sources/` so that relative
@@ -41,17 +41,29 @@ cd sources
 export KERNEL_DIR="$PWD/linux-5.4.70-hp5000-1.0.3"
 ```
 
-Emaldo's `lib/firmware/imx/sdma/sdma-imx6q.bin` is **not** in this repository (it is
-proprietary NXP firmware not licensed for standalone redistribution; see
-`README.md`). Supply it locally before building the kernel, for example with
-NXP's redistributable `linux-firmware` version:
+`lib/firmware/imx/sdma/sdma-imx6q.bin` is **already included** in the kernel tree:
+it is NXP's unmodified v3.3 image from the `linux-firmware` repository, redistributed
+under `LICENSE.sdma-firmware` (see `README.md` and the `LICENSE.sdma-firmware` file
+next to it). So the kernel builds out of the box with no download needed.
+
+The image differs by **one byte** (`0x1C7`: `0x7d` vs `0x7c`) from Emaldo's original
+`firmware-imx-7.8` variant. For normal builds on NXP hardware the included image
+works directly. If you specifically need to reproduce Emaldo's reference kernel
+**byte for byte** locally, run this from the repository root *before* the kernel
+build below (and restore afterwards with `git checkout -- <path>`):
 
 ```bash
-mkdir -p "$KERNEL_DIR/lib/firmware/imx/sdma"
-curl -sL "https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/refs/heads/main/imx/sdma/sdma-imx6q.bin?format=TEXT" \
-    | base64 -d > "$KERNEL_DIR/lib/firmware/imx/sdma/sdma-imx6q.bin"
-test -s "$KERNEL_DIR/lib/firmware/imx/sdma/sdma-imx6q.bin"
+# From repository root, before running section 3:
+./scripts/make-emaldo-sdma.sh --in-place
+# (after building, restore the tracked file with:)
+# git checkout -- sources/linux-5.4.70-hp5000-1.0.3/lib/firmware/imx/sdma/sdma-imx6q.bin
 ```
+
+Keep any locally patched firmware file local (for use with an NXP chipset) — do not
+commit or redistribute it standalone.
+
+`test -s "$KERNEL_DIR/lib/firmware/imx/sdma/sdma-imx6q.bin"` can be used to confirm
+the file is present.
 
 ## 3. Kernel, device tree and in-tree modules
 

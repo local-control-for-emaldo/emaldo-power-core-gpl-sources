@@ -48,77 +48,87 @@ Vendor documentation and notes:
   - Verified against Emaldo's accompanying `Emaldo Power Core source.zip.sha256` (matched).
 - All four `sources/*.tar.gz` archives verified OK against Emaldo's `SHA256SUMS`.
 - The AIC source tree's internal `SHA256SUMS` also verified OK after unpacking.
-- All files from the four `.tar.gz` archives are published **byte-for-byte
-  unchanged**, with the **single exception** of one proprietary NXP firmware binary
-  documented below (86,881 of 86,882 archived files are published verbatim).
+- All file and symlink paths from the four `.tar.gz` archives exist in this
+  repository: **86,947 of the 86,948** original file/symlink entries are published
+  **byte-for-byte identical** to Emaldo's archive. The single exception is
+  `sdma-imx6q.bin`, which is NXP's redistributable `linux-firmware` version of that
+  firmware (explained below).
 
-## Licensing and omitted file
+## Licensing
 
 The source code is published under its original licenses — predominantly
 GPL-2.0 (see `LICENSE`, each source tree's `COPYING` / `LICENSE` / `LICENSES` /
 `Licenses` files, and individual file headers).
 
-### Omitted: NXP SDMA firmware binary (`sdma-imx6q.bin`)
+### NXP SDMA firmware binary (`sdma-imx6q.bin`)
 
-One file from Emaldo's archive is **not included** in this repository:
-
-- Original path: `sources/linux-5.4.70-hp5000-1.0.3/lib/firmware/imx/sdma/sdma-imx6q.bin`
-- SHA-256: `fffbd2913bdebd99392338cc884fb36b957f3db8963db5831067a915fd797a14`
-  (2196 bytes, header version 3.3)
-
-**Why it is omitted:** this is not GPL source code; it is a proprietary NXP SDMA
-coprocessor firmware binary. The file is byte-for-byte identical to
-`firmware/sdma/sdma-imx6q.bin` in NXP's official **`firmware-imx-7.8`** package
-(`firmware-imx-7.8.bin`), which is distributed under NXP's **`LA_OPT_BASE_LICENSE`
-(v26, June 2018)** (`SCR-firmware-imx.txt` lists `Outgoing License: LA_OPT_BASE_LICENSE`
-and `Origin: NXP (proprietary)`).
-
-Under `LA_OPT_BASE_LICENSE` §2.2, redistribution of this object code is permitted
-**only "as part of, or embedded within, Authorized Systems … and not on a standalone
-basis"** (an Authorized System being a product containing an NXP chip developed and
-distributed by the licensee), and §3.2 expressly forbids any other distribution.
-Publishing this binary as a standalone file in a public source repository is not
-covered by that grant, and Emaldo cannot sublicense broader redistribution rights
-from NXP.
-
-This exact file also differs by **one byte** (offset `0x1C7`) from the
-`imx/sdma/sdma-imx6q.bin` image in the public `linux-firmware` git repository,
-which is licensed under `LICENSE.sdma-firmware` (redistributable in unmodified
-binary form). Because `LICENSE.sdma-firmware` expressly ties its license/patent
-grant to the firmware image submitted to `linux-firmware`, we do not rely on it
-to cover this modified variant.
-
-### Building without the omitted blob in git
-
-The supplied kernel `.config` and `hp5000_config` (kept byte-identical to Emaldo's
-release) contain:
+The supplied kernel `.config` and `hp5000_config` embed an NXP SDMA coprocessor
+firmware file into `zImage`:
 
 ```text
 CONFIG_EXTRA_FIRMWARE="imx/sdma/sdma-imx6q.bin"
 CONFIG_EXTRA_FIRMWARE_DIR="lib/firmware"
 ```
 
-Before running `make` in the kernel tree, place an `sdma-imx6q.bin` file at
-`lib/firmware/imx/sdma/sdma-imx6q.bin` yourself (the root `.gitignore` ignores this
-path so it is not accidentally committed):
+`sdma-imx6q.bin` is **not GPL-licensed** — it is proprietary machine code for NXP's
+SDMA coprocessor — so its redistribution terms matter:
 
-```sh
-cd sources/linux-5.4.70-hp5000-1.0.3
-mkdir -p lib/firmware/imx/sdma
-# Option A: fetch NXP's redistributable SDMA firmware from the official linux-firmware repo
-curl -sL "https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware/+/refs/heads/main/imx/sdma/sdma-imx6q.bin?format=TEXT" \
-  | base64 -d > lib/firmware/imx/sdma/sdma-imx6q.bin
-```
+- **What is committed at `lib/firmware/imx/sdma/sdma-imx6q.bin`:** NXP's **unmodified
+  `linux-firmware` v3.3** image:
+  - SHA-256: `9fe2157b94373d06ffdd9ee950ef50929110a1d8bd29af3f658f3b648433c535`
+    (2196 bytes, git blob `f0b5252a6fc5f85aced28a5c43e7268340fe4d73`).
+  - Submitted by NXP to `linux-firmware` in commit
+    `3123d78e09d2f815de4d94aa35c07b3c0469c80e` (also on `NXP/linux-firmware` master).
+  - Licensed under **`LICENSE.sdma-firmware`** (NXP, 2017), which at that commit was
+    `LICENSE.sdma_firmware` (`WHENCE`: `Licence: Redistributable`). Both copies of
+    the license are byte-identical and are included in
+    [`LICENSES/LICENSE.sdma-firmware`](LICENSES/LICENSE.sdma-firmware) and next to
+    the binary at `sources/linux-5.4.70-hp5000-1.0.3/lib/firmware/imx/sdma/LICENSE.sdma-firmware`.
+  - `LICENSE.sdma-firmware` explicitly permits **reproduction and redistribution in
+    binary form, without modification, for use solely in conjunction with a NXP
+    chipset**, provided the copyright notice and disclaimer are reproduced with the
+    distribution (done here), NXP's/suppliers' names are not used to endorse derived
+    products (no endorsement is implied or made — NXP is not affiliated with this
+    repository), and there is no reverse engineering, decompilation or disassembly
+    of the blob.
+  - **Result: the kernel builds out of the box**, with no manual download needed.
 
-(Option A downloads the current `linux-firmware` release under
-`LICENSE.sdma-firmware`. Option B, for an exact byte-for-byte rebuild of Emaldo's
-kernel configuration: download `firmware-imx-7.8.bin` from NXP, accept NXP's EULA,
-and copy its `firmware/sdma/sdma-imx6q.bin` to the path above for local use on your
-NXP-based board.)
+- **Why Emaldo's exact `sdma-imx6q.bin` bytes are not committed directly:**
+  Emaldo's archive contained a variant with SHA-256
+  `fffbd2913bdebd99392338cc884fb36b957f3db8963db5831067a915fd797a14` that is
+  byte-for-byte identical to `firmware/sdma/sdma-imx6q.bin` in NXP's **`firmware-imx-7.8`**
+  package. `firmware-imx-7.8` is distributed under NXP's **`LA_OPT_BASE_LICENSE`
+  (v26, June 2018)** (`SCR-firmware-imx.txt`: `Outgoing License: LA_OPT_BASE_LICENSE`,
+  `Origin: NXP (proprietary)`). Section 2.2 permits distribution of that object code
+  **only "as part of, or embedded within, Authorized Systems … and not on a standalone
+  basis"**, and §3.2 forbids distribution outside that express grant. Emaldo cannot
+  grant us broader standalone redistribution rights from NXP. And
+  `LICENSE.sdma-firmware` covers only the unmodified image submitted to
+  `linux-firmware`, not a 1-byte-different file.
 
-Alternatively, if building for hardware whose on-chip SDMA ROM suffices for your
-use case, you can adjust `CONFIG_EXTRA_FIRMWARE` locally (that changes the kernel
-image from Emaldo's reference build).
+- **Generating Emaldo's exact bytes locally (for reproducible-build checks on NXP hardware):**
+  The two images differ by **exactly one byte** — at zero-based offset `0x1C7`
+  (decimal `455`), `0x7d` (in `linux-firmware` v3.3) becomes `0x7c` (in Emaldo's
+  `firmware-imx-7.8` variant). An offset and a byte value are facts, not code, so
+  [`scripts/make-emaldo-sdma.sh`](scripts/make-emaldo-sdma.sh) lets you patch a local
+  copy of the redistributable `linux-firmware` image on your own machine instead of
+  hunting for NXP's `firmware-imx-7.8` package:
+
+  ```sh
+  # Write a patched copy to ./sdma-imx6q-emaldo.bin (does not touch the build tree):
+  ./scripts/make-emaldo-sdma.sh
+
+  # Or swap it into lib/firmware/imx/sdma/ for a byte-identical Emaldo kernel build:
+  ./scripts/make-emaldo-sdma.sh --in-place
+  # ... build kernel ... then restore the unmodified tracked blob:
+  git checkout -- sources/linux-5.4.70-hp5000-1.0.3/lib/firmware/imx/sdma/sdma-imx6q.bin
+  ```
+
+  The script checks SHA-256 before and after patching. **Important:** the patched
+  output is for **local use with an NXP chipset** (such as running/building for your
+  Power Core or verifying Emaldo's reference build). It is **not** covered by
+  `LICENSE.sdma-firmware` and must **not** be redistributed standalone or committed
+  to a public repository.
 
 ## Firmware and software *not* included in Emaldo's package
 
