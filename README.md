@@ -130,18 +130,45 @@ SDMA coprocessor — so its redistribution terms matter:
   `LICENSE.sdma-firmware` and must **not** be redistributed standalone or committed
   to a public repository.
 
-## Firmware and software *not* included in Emaldo's package
+## Wireless device firmware and other items *not* in Emaldo's package
 
-For clarity, these items were **not** excluded by us — Emaldo's GPL package simply
-does not contain them:
+These items were **not** excluded by us — Emaldo's GPL package simply does not
+contain them. Full details, hashes and legal analysis are in
+[`docs/WIRELESS_FIRMWARE.md`](docs/WIRELESS_FIRMWARE.md).
 
-- **AIC Wi-Fi / Bluetooth device firmware blobs** (loaded at runtime from
-  `/lib/firmware` by `aic_load_fw`): the AIC archive contains driver source code
-  only. Its own `README.md` notes: *"The matching device firmware files must be
-  supplied separately."*
-- **Realtek USB Bluetooth patch/config files** loaded via `request_firmware()`
-  (e.g. under `/lib/firmware/rtlbt/`). (The RTL8723DU Wi-Fi driver's `hal8723d_fw.c`
-  header is explicitly licensed GPL-2.0 source and **is** included.)
+- **AIC8800D80 Wi-Fi / Bluetooth device firmware.** Inspecting a live Power Core
+  read-only confirmed the board's Wi-Fi/BT chip is **AIC8800D80 on USB**
+  (`a69c:8d81`), running only `aic_load_fw` (2.1), `aic8800_fdrv` (6.5.1) and
+  `aic_btusb` (2.2.0) with firmware from `/lib/firmware/aic8800D80/` (13 `.bin`
+  blobs + 2 `.txt` configs). Emaldo's AIC source archive notes: *"The matching
+  device firmware files must be supplied separately."*
+  - **Redistribution status:** Most of Emaldo's exact AIC firmware files have
+    **no redistribution license** we can rely on (they are proprietary AIC
+    binaries with no license notice on the rootfs, and Radxa explicitly declined
+    to confirm redistribution terms in `radxa-pkg/aic8800#109` on 2026-12-22).
+    We therefore do **not** publish them. Copying them from **your own** battery
+    for **local use on your own hardware** is fine.
+  - **`LICENSE.aic` in `linux-firmware`:** AIC Semiconductor placed 5 AIC8800D80
+    files under the redistributable **`LICENSE.aic`** in `linux-firmware` (Oct 2026).
+    Only **`fw_adid_8800d80_u02.bin`** (`a526cbd0…`) is byte-identical to Emaldo's
+    battery files — the others are SDIO/mainline builds, not Emaldo's USB builds.
+  - **To get firmware locally without infringing copyright:** run
+    [`scripts/pull-device-firmware.sh`](scripts/pull-device-firmware.sh). By default
+    it pulls `/lib/firmware/aic8800D80` **read-only** from your own battery over SSH
+    into `firmware-local/` (git-ignored). With `--linux-firmware` it downloads and
+    SHA-256-verifies AIC's official `LICENSE.aic` files straight from
+    `linux-firmware` (including `LICENSE.aic`). Never commit or publicly upload
+    battery-pulled AIC blobs (even in a release zip).
+  - **Permission request to AIC:** A ready-to-send email requesting AIC confirm
+    `LICENSE.aic` (or equivalent permission) for Emaldo's exact USB firmware hashes
+    is at [`docs/aic-permission-email-draft.md`](docs/aic-permission-email-draft.md).
+- **Realtek firmware is not needed on the battery:** although `CONFIG_BT_RTKBTUSB=m`
+  builds `rtk_btusb.ko` and the RTL8723DU driver is in the kernel tree (with GPL-2.0
+  `hal8723d_fw.c` included), neither module is loaded on the Power Core battery and
+  no Realtek firmware files exist on its rootfs.
+- **Regulatory database:** `regulatory.db*` / `regulatory.bin` are Debian's
+  `wireless-regdb` package (**ISC license**, freely redistributable, or just
+  `apt-get install wireless-regdb`).
 - **Emaldo's proprietary user-space applications and cloud backend.** A GPL request
   to the kernel, kernel modules and U-Boot does not reach independent user-space
   applications; nothing in the package was withheld for this reason by us.

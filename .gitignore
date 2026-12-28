@@ -1,0 +1,6 @@
+# Local firmware staging directory (battery-pulled AIC firmware and locally fetched
+# linux-firmware blobs). Battery-pulled AIC firmware is NOT licensed for public
+# redistribution — never commit it to this repository.
+/firmware-local/
+/firmware-local.tar
+/firmware-local.tar.*
