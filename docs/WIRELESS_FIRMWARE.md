@@ -1,8 +1,7 @@
 # Wireless firmware on the Emaldo Power Core (HP5000)
 
-This page explains which Wi-Fi/Bluetooth firmware files the HP5000 board actually
-needs, what is and is not legally redistributable, and how to pull firmware from
-**your own** battery locally using `scripts/pull-device-firmware.sh`.
+This page documents which Wi-Fi/Bluetooth firmware the HP5000 board actually needs,
+its license status, and how to install or locally back it up.
 
 ## 1. Hardware on the battery (verified read-only on a live Power Core)
 
@@ -10,7 +9,7 @@ A live Power Core (`PC1-BAK15-HS10`, kernel `5.4.70`, `/proc/version_kernel` `1.
 was inspected read-only over SSH:
 
 - **Wi-Fi / Bluetooth chip: AIC8800D80 on USB** (USB VID:PID `a69c:8d81`, manufacturer
-  string `AICSemi`, product `AIC 8800D80`).
+  `AICSemi`, product `AIC 8800D80`).
 - At boot, `/etc/systemd/system/aic8800_module_load.service` runs
   `/usr/bin/modules_setup`, which runs:
   ```sh
@@ -21,90 +20,72 @@ was inspected read-only over SSH:
   Only those three AIC modules are loaded (`lsmod`).
 - The driver loads its device firmware from **`/lib/firmware/aic8800D80/`**
   (`CONFIG_AIC_FW_PATH = "/lib/firmware/aic8800D80"` in the AIC Makefile).
-- **Realtek firmware is NOT needed on this board.** `CONFIG_BT_RTKBTUSB=m` and the
-  `rtl8723du` Wi-Fi driver exist in the kernel tree/config, but `rtk_btusb` and
-  `rtl8723du` are **not loaded** on the battery and **no Realtek firmware files
-  exist anywhere on its rootfs**.
+- **Realtek firmware is NOT needed on this board.** Although `CONFIG_BT_RTKBTUSB=m`
+  and `rtl8723du` exist in the kernel tree/config, neither module is loaded on the
+  battery and **no Realtek firmware files exist anywhere on its rootfs**.
 - The cellular modem is a **SIMCom A76XX** (`1e0e:9011`), which boots from its own
   internal flash and requires no firmware files from Linux `/lib/firmware`.
 - `/lib/firmware/regulatory.db*` and `/lib/crda/regulatory.bin` belong to Debian's
-  **`wireless-regdb`** package, licensed under the **ISC license** — freely
-  redistributable, and also installable directly with `apt-get install wireless-regdb`
-  on Debian 11.
+  **`wireless-regdb`** package (**ISC license** — freely redistributable, or simply
+  install with `apt-get install wireless-regdb`).
 
-## 2. Legal status of redistribution
+## 2. Licensing status and inclusion in this repository
 
-Owning a Power Core lets you **copy and use** its firmware files on your own machines
-and your own batteries (local backup, building a replacement OS for your device,
-repair/interoperability). **Publishing those files to the general public** (committing
-them to a public git repo or uploading them to a public GitHub Release, even inside a
-zip/tarball) is a separate right reserved to the copyright holder.
+### Included now: all 15 AIC8800D80 files under `LICENSE.aic`
 
-### (a) Redistributable now
+Emaldo's GPL tarballs contained the AIC driver *source code* only, not the device
+firmware. We have now included the **15 runtime files** from `/lib/firmware/aic8800D80/`
+in **[`../firmware/aic8800D80/`](../firmware/aic8800D80/)**, unchanged, under
+**[`LICENSE.aic`](../LICENSES/LICENSE.aic)** (`LICENSE.aic` is included inside that
+firmware directory as well).
 
-- **`wireless-regdb` files** — ISC license; standard Debian files.
-- **`fw_adid_8800d80_u02.bin` (battery copy)** — SHA-256
-  `a526cbd02fcdc495f049f3ad6b5933cb08cd984b16790c716a060d582fee1a56`. This is
-  **byte-for-byte identical** to `aic/aic8800d80/fw_adid_8800d80_u02.bin` in
-  `linux-firmware`, which AIC Semiconductor itself placed under
-  **`LICENSE.aic`** in October 2026.
-  - `LICENSE.aic` (a copy is in [`../LICENSES/LICENSE.aic`](../LICENSES/LICENSE.aic))
-    permits anyone to *"copy and redistribute this firmware unchanged, alone or with
-    other materials, and use it on its intended hardware, worldwide, royalty-free"*,
-    including mirroring, installation media, container/cloud images and reversible
-    compression/packaging, provided `LICENSE.aic` is retained and the binary is
-    unmodified.
+**Permission from AIC Semiconductor (2026-12-29):** although AIC's October 2026
+`linux-firmware` submission placed only 5 AIC8800D80 files under `LICENSE.aic` (of
+which only `fw_adid_8800d80_u02.bin` was byte-identical to Emaldo's USB builds — the
+rest were SDIO/mainline builds), AIC Semiconductor subsequently gave **explicit
+written confirmation** that all 15 files listed in our request (all 13 `.bin` files
+and both `.txt` configuration files) may be redistributed unchanged under
+`LICENSE.aic`.
 
-### (b) `LICENSE.aic` does NOT cover the other battery files
+- Written by: `zhirunliu@aicsemi.com` (one of the `@aicsemi.com` sign-offs on the
+  official `LICENSE.aic` `linux-firmware` commit `8d279b94`), on 2026-12-29.
+- Full verbatim correspondence: [`aic-license-grant-email.md`](aic-license-grant-email.md).
+- AIC's grant is explicitly **hash-specific**: *"This grant applies only to the files
+  listed by SHA-256 hash in this email."*
 
-AIC Semiconductor formally granted `LICENSE.aic` in `linux-firmware` commit
-[`8d279b94`](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/commit/?id=8d279b943f1f55a9be0dfbe8df7329e4a233791f)
-(signed off by three `@aicsemi.com` engineers), and the `WHENCE` entries list the
-exact files covered by `LicenseRef-LICENSE.aic` in `aic/aic8800d80/`:
+`LICENSE.aic` permits copying and redistributing **unchanged**, alone or with other
+materials, worldwide and royalty-free (including mirroring, installation media,
+container/cloud images and reversible compression/packaging), and includes a patent
+grant. Its conditions are:
 
-| File in `linux-firmware` (`LICENSE.aic`) | `linux-firmware` SHA-256 / size | Battery SHA-256 / size | Match? |
-|---|---|---|---|
-| `fw_adid_8800d80_u02.bin` (v6.9.1.1, `btaic` BT) | `a526cbd0…e1a56` (1,708 B) | `a526cbd0…e1a56` (1,708 B) | **YES — identical** |
-| `fw_patch_8800d80_u02.bin` (v6.9.1.1, `btaic` BT) | `be3d13e5…18f` (28,468 B) | `0cd045e9…da4eb` (30,944 B) | No — different build |
-| `fw_patch_table_8800d80_u02.bin` (v6.9.1.1, `btaic` BT) | `6fb9284b…a45` (23,272 B) | `788422a6…3cda2` (1,264 B) | No — different format/size |
-| `fmacfw_8800d80_u02.bin` (v6.9.1.1, **SDIO** `aic` Wi-Fi) | `ea91583a…42` (332,536 B) | `2890acfe…406` (349,096 B, **USB** build) | No — USB vs SDIO build |
-| `aic_userconfig_8800d80.txt` (upstream format) | `4dace88e…cc` (5,018 B) | `56c039d1…bdb` (2,724 B) | No — different config format |
+1. **No modification** of the firmware binary — and for this hash-specific grant,
+   only the exact listed file hashes are covered.
+2. **Retain `LICENSE.aic`** (with its copyright notice) with every distribution.
+   `firmware/aic8800D80/LICENSE.aic` satisfies this automatically when the folder
+   is kept together.
+3. Use is on its intended hardware (AIC8800D80).
 
-Even though Emaldo's `fmacfw_8800d80_u02.bin` and AIC's `linux-firmware` copy both
-contain the version banner string `v6.9.1.1`, they are different binaries built for
-different bus/driver combinations. Because `LICENSE.aic` applies to *"this firmware"*
-and forbids modification, it cannot be applied to different binary bytes just
-because they share a filename.
+Note on reverse engineering: `LICENSE.aic` does **not** contain a reverse-engineering,
+decompilation or disassembly prohibition — only a ban on *modification*. Our request
+to AIC deliberately omitted any reverse-engineering promise, and AIC approved it.
 
-The other blobs on the battery (`lmacfw_rf_8800d80_u02.bin`, the `_ipc` and `_h_`
-images, `fw_patch_*_ext0.bin`, `fw_patch_*_u04.bin`, `calibmode_8800d80.bin`,
-`fw_ble_scan_ad_filter.bin`) are **not in `linux-firmware` at all**.
+### Background: why vendor SDK repos alone weren't sufficient before AIC's grant
 
-### (c) Why vendor SDK repos (Radxa, Armbian, etc.) don't license them for us
-
-These AIC files circulate widely in AIC vendor SDK drops and repos such as
-`radxa-pkg/aic8800` (`src/USB/driver_fw/fw/aic8800D80/`), sometimes with blanket
-`debian/copyright` labels like `License: GPL-2` on `src/*`. Those labels are added
-by package maintainers and do **not** grant GPL rights over AIC's binary firmware:
-AIC only confirmed to Radxa that its **driver source code** is GPL-2.0
-(`radxa-pkg/aic8800#54`), never that firmware binaries are GPL.
-
-When firmware redistribution terms were explicitly requested from Radxa in
+The same AIC `.bin` files circulate in AIC SDK drops and repos such as
+`radxa-pkg/aic8800`, which have blanket `GPL-2`/`GPL-3+` `debian/copyright` labels on
+`src/*`. Those labels come from package maintainers and do not license AIC's binary
+firmware as GPL (AIC confirmed GPL-2.0 for **driver source code** in `radxa-pkg/aic8800#54`,
+not firmware). When firmware redistribution terms were requested in
 [`radxa-pkg/aic8800#109`](https://github.com/radxa-pkg/aic8800/issues/109), Radxa's
-maintainer **RadxaYuntian** answered on **2026-12-22**:
+maintainer answered on 2026-12-22: *"License issue is a mess and I recommend following
+upstream driver development…"*. Getting direct confirmation from AIC Semiconductor
+resolved this cleanly for these exact 15 files.
 
-> *"License issue is a mess and I recommend following upstream driver development …
-> We would want to switch to the upstream driver when it is ready to avoid
-> maintaining this code base."*
+## 3. Licensed files and SHA-256 checksums
 
-So no authoritative redistribution grant exists today for the battery's other AIC
-`.bin` blobs. That is why they are **not** committed to this repository.
-
-## 3. Reference battery inventory (filenames, sizes and SHA-256 hashes)
-
-For local verification by battery owners, here are the 15 files in
-`/lib/firmware/aic8800D80/` on the reference Power Core (recorded read-only on
-2026-12-28). These hashes are fingerprints/metadata, not firmware content.
+These are the **exact 15 SHA-256 hashes covered by AIC's grant** (identical to
+`../firmware/aic8800D80/SHA256SUMS` — verify with `sha256sum -c SHA256SUMS` inside
+that directory):
 
 | File | Size (bytes) | SHA-256 |
 |---|---:|---|
@@ -124,77 +105,53 @@ For local verification by battery owners, here are the 15 files in
 | `fw_patch_table_8800d80_u04.bin` | 416 | `6d7862576f665aa4a73ae4728ff418870c784fc6e2b965ed0417396fd7d5d9e2` |
 | `lmacfw_rf_8800d80_u02.bin` | 275,578 | `b951a07f7e48a356a78049ef4f15fb2f4fe383bf589d7198d8405a2310ca60d8` |
 
-## 4. Pulling firmware locally for your own battery
+## 4. Using the firmware on a target rootfs
 
-Use `scripts/pull-device-firmware.sh`. Everything it writes goes into
-`firmware-local/` at the repository root by default (ignored by `.gitignore`, along
-with `firmware-local.tar*` so you cannot accidentally commit tarballs of it).
+For normal builds, **you do not need to pull anything from a battery** — the licensed
+files are already in [`../firmware/aic8800D80/`](../firmware/aic8800D80/).
 
-### Option A — Pull from your own battery over SSH (read-only)
+To place them on a target rootfs (Debian 11, kernel `5.4.70`):
 
 ```sh
-# If 'emaldo-battery' is in your ~/.ssh/config (default BATTERY_SSH):
-./scripts/pull-device-firmware.sh
+ROOTFS=/path/to/target-rootfs
+install -d -m 0755 "$ROOTFS/lib/firmware/aic8800D80"
+for f in firmware/aic8800D80/*.bin firmware/aic8800D80/*.txt; do
+    install -m 0644 "$f" "$ROOTFS/lib/firmware/aic8800D80/"
+done
+install -m 0644 firmware/aic8800D80/LICENSE.aic "$ROOTFS/lib/firmware/aic8800D80/"
+```
 
-# Or specify SSH target and port explicitly:
+Also install on the target rootfs:
+
+1. The three AIC modules built in `BUILD.md` step 6 (`aic_load_fw.ko`, `aic8800_fdrv.ko`,
+   `aic_btusb.ko` — from `stage/lib/modules/5.4.70/` or built locally into
+   `lib/modules/5.4.70/` as expected by `/usr/bin/modules_setup`), plus `depmod -a 5.4.70`
+   on the target.
+2. Debian's `wireless-regdb` package (`regulatory.db`, `regulatory.db.p7s` in
+   `/lib/firmware/`).
+3. For reference, Emaldo's boot-time load script is `/usr/bin/modules_setup` run by
+   `aic8800_module_load.service` (see `BUILD.md` / kernel modules).
+
+## 5. Pulling from another battery locally (backup or verifying your unit)
+
+Battery owners can still pull their own battery's `/lib/firmware/aic8800D80/`
+read-only over SSH for local backup or to compare hashes:
+
+```sh
+./scripts/pull-device-firmware.sh                  # default target: BATTERY_SSH=emaldo-battery
 BATTERY_SSH=root@192.168.1.50 BATTERY_PORT=59282 ./scripts/pull-device-firmware.sh
-
-# Or write to another local directory:
-./scripts/pull-device-firmware.sh --out /tmp/my-firmware --battery
 ```
 
-What it does on the battery: runs only
-`ssh ... 'tar -C /lib/firmware -chf - aic8800D80'` — it writes nothing to the
-battery, changes no settings and restarts no services.
+This writes into `firmware-local/` (excluded by `.gitignore`) and writes a local
+`SHA256SUMS.aic8800d80` manifest. Compare it with the hashes in section 3:
 
-What it writes locally:
+- If **all 15 hashes match** the table above, those exact files are covered by AIC's
+  `LICENSE.aic` grant and you may redistribute them unchanged with `LICENSE.aic`
+  (they are already in `firmware/aic8800D80/` in this repo).
+- If **any hash differs**, that file is **not** covered by this grant — keep it for
+  local use only, do not commit or publish it without separate permission from AIC.
 
-- `firmware-local/battery/lib/firmware/aic8800D80/` — the 15 files from your battery
-- `firmware-local/battery/SHA256SUMS.aic8800d80` — a local checksum manifest
-
-Compare against the reference table above with (example):
-
-```sh
-cd firmware-local/battery/lib/firmware/aic8800D80
-sha256sum -c /path/to/SHA256SUMS.aic8800d80
-```
-
-Keep this directory **local**: use it on your own Power Core rootfs alongside your
-locally built `aic_load_fw.ko`, `aic8800_fdrv.ko` and `aic_btusb.ko` (see `BUILD.md`
-section 6) plus `wireless-regdb`. **Do not commit it or upload it to public releases.**
-
-### Option B — Download AIC's `LICENSE.aic` files from official `linux-firmware`
-
-If you are using **upstream/mainline** AIC drivers (or want a legally
-redistributable set fetched straight from `linux-firmware` with `LICENSE.aic`
-included and SHA-256-verified):
-
-```sh
-./scripts/pull-device-firmware.sh --linux-firmware
-```
-
-This downloads the 5 `WHENCE`-listed files plus `LICENSE.aic` from pinned
-`linux-firmware` commit `9aaaf33adb15bf379f002eaf748fefc5cb67ef61` into
-`firmware-local/linux-firmware/aic8800d80/` and verifies every hash.
-Note: these are built for mainline `btaic` (Bluetooth) and `aic` (**SDIO** Wi-Fi)
-drivers. Their `aic_userconfig` and patch-table formats are for upstream drivers —
-do not assume they are drop-in replacements for Emaldo's USB vendor driver without
-testing on your own unit.
-
-### Option C — Both at once
-
-```sh
-./scripts/pull-device-firmware.sh --both
-```
-
-## 5. Getting public redistribution permission for the USB blobs
-
-AIC Semiconductor has already shown willingness to license AIC8800D80 firmware for
-redistribution (`LICENSE.aic`). The clean way to unlock public redistribution of
-Emaldo's exact **USB** firmware builds is written confirmation from AIC that
-`LICENSE.aic` covers those exact files (by SHA-256).
-
-See [`aic-permission-email-draft.md`](aic-permission-email-draft.md) for a
-ready-to-send request addressed to AIC's official `linux-firmware` sign-off contacts.
-Until AIC confirms in writing, this repository will keep only redistributable files
-in git.
+You can also fetch AIC's upstream `linux-firmware` set (for mainline drivers) with
+`./scripts/pull-device-firmware.sh --linux-firmware`, which verifies SHA-256s and
+retains `LICENSE.aic` (those files are for mainline `btaic`/`aic` SDIO drivers and
+differ from Emaldo's USB builds, except `fw_adid_8800d80_u02.bin`).

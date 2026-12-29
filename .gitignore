@@ -1,6 +1,6 @@
-# Local firmware staging directory (battery-pulled AIC firmware and locally fetched
-# linux-firmware blobs). Battery-pulled AIC firmware is NOT licensed for public
-# redistribution — never commit it to this repository.
+# Local firmware staging directory for battery pulls / fetched firmware used for
+# local builds and verification. The AIC-licensed firmware mirror lives in
+# firmware/aic8800D80/; firmware-local/ is for unverified local copies only.
 /firmware-local/
 /firmware-local.tar
 /firmware-local.tar.*

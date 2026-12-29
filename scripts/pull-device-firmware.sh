@@ -9,10 +9,13 @@
 #      Copies /lib/firmware/aic8800D80 from YOUR OWN Emaldo Power Core over SSH
 #      (read-only on the battery: runs only 'tar -C /lib/firmware -chf - aic8800D80').
 #      Nothing is written, installed or restarted on the battery.
-#      Legal basis: you are making a private copy from a device you own for your
-#      own local builds / use on your own NXP & AIC hardware. This does NOT give
-#      redistribution rights: DO NOT commit the output to git or upload it
-#      (including as a zip/tarball in a public release).
+#      Legal basis: you are making a local copy from a device you own for your
+#      own local builds / backup. Output goes to git-ignored firmware-local/ to
+#      prevent accidentally committing unverified firmware versions. Note: the
+#      exact 15 hashes licensed by AIC Semiconductor are already shipped in
+#      firmware/aic8800D80/ under LICENSE.aic (see docs/WIRELESS_FIRMWARE.md);
+#      only those exact SHA-256s may be published — other hashes are local-only
+#      unless AIC grants permission separately.
 #
 #   2. --linux-firmware:
 #      Downloads AIC Semiconductor's official AIC8800D80 v6.9.1.1 files that were
@@ -52,8 +55,9 @@ Options:
   --out DIR         Output directory (default: $REPO_ROOT/firmware-local)
   -h, --help        Show this help.
 
-Note: files pulled with --battery are for LOCAL USE ONLY on your own hardware.
-Do not publish them or commit them to git.
+Note: the 15 firmware/config files already licensed by AIC are shipped in
+firmware/aic8800D80/ in this repo. Only hashes listed in docs/WIRELESS_FIRMWARE.md
+section 3 are covered by that license — other pulled hashes are for LOCAL USE only.
 EOF
 }
 
@@ -186,9 +190,10 @@ pull_battery() {
     echo "(You can verify against the reference battery hashes in docs/WIRELESS_FIRMWARE.md.)"
     echo "Regulatory database: install Debian's 'wireless-regdb' package (ISC license) if building a rootfs."
     echo
-    echo "LEGAL REMINDER: These AIC binaries are for LOCAL USE on your own hardware."
-    echo "They are NOT licensed for public redistribution — do not commit them to git"
-    echo "and do not upload them (or archives of them) to public repos or releases."
+    echo "NOTE: Only the exact 15 SHA-256s listed in docs/WIRELESS_FIRMWARE.md (already"
+    echo "shipped in firmware/aic8800D80/) are licensed for public redistribution under"
+    echo "LICENSE.aic. Any pulled file with a different hash is for LOCAL USE only —"
+    echo "do not commit or publish it without separate permission from AIC."
 }
 
 case "$MODE" in

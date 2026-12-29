@@ -136,6 +136,10 @@ separate from earlier AIC modules built from the kernel tree. The
 commands build and stage files locally without installing modules on
 the host or writing to a device.
 
-Note: the AIC drivers load device firmware from `/lib/firmware` at runtime; those
-firmware blobs are not part of Emaldo's source package and must be obtained
-separately to use Wi-Fi/Bluetooth on a device.
+Note: the AIC drivers load device firmware from `/lib/firmware/aic8800D80` at runtime.
+These runtime firmware files are not in Emaldo's source tarballs, but this repository
+includes them in [`firmware/aic8800D80/`](firmware/aic8800D80/) under `LICENSE.aic`
+(redistributed unchanged with AIC Semiconductor's written permission for those exact
+SHA-256 hashes — see `docs/WIRELESS_FIRMWARE.md`). Copy them (and `LICENSE.aic`) to
+`/lib/firmware/aic8800D80/` on your target rootfs, along with `wireless-regdb`, to use
+Wi-Fi/Bluetooth on a device.
